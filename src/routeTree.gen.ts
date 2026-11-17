@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CancelSubscriptionRouteImport } from './routes/cancel-subscription'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TherapistOfferRouteImport } from './routes/therapist-offer'
 import { Route as AuthenticatedAnalysisRouteImport } from './routes/_authenticated/analysis'
 import { Route as AuthenticatedArchiveRouteImport } from './routes/_authenticated/archive'
 import { Route as AuthenticatedBuddyRouteImport } from './routes/_authenticated/buddy'
@@ -47,6 +49,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CancelSubscriptionRoute = CancelSubscriptionRouteImport.update({
+  id: '/cancel-subscription',
+  path: '/cancel-subscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -60,6 +67,11 @@ const RefundRoute = RefundRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TherapistOfferRoute = TherapistOfferRouteImport.update({
+  id: '/therapist-offer',
+  path: '/therapist-offer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAnalysisRoute = AuthenticatedAnalysisRouteImport.update({
@@ -156,9 +168,11 @@ const ApiPublicTelegramWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cancel-subscription': typeof CancelSubscriptionRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/therapist-offer': typeof TherapistOfferRoute
   '/analysis': typeof AuthenticatedAnalysisRoute
   '/archive': typeof AuthenticatedArchiveRoute
   '/buddy': typeof AuthenticatedBuddyRoute
@@ -180,9 +194,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cancel-subscription': typeof CancelSubscriptionRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/therapist-offer': typeof TherapistOfferRoute
   '/analysis': typeof AuthenticatedAnalysisRoute
   '/archive': typeof AuthenticatedArchiveRoute
   '/buddy': typeof AuthenticatedBuddyRoute
@@ -206,9 +222,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cancel-subscription': typeof CancelSubscriptionRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/therapist-offer': typeof TherapistOfferRoute
   '/_authenticated/analysis': typeof AuthenticatedAnalysisRoute
   '/_authenticated/archive': typeof AuthenticatedArchiveRoute
   '/_authenticated/buddy': typeof AuthenticatedBuddyRoute
@@ -232,9 +250,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cancel-subscription'
     | '/privacy'
     | '/refund'
     | '/terms'
+    | '/therapist-offer'
     | '/analysis'
     | '/archive'
     | '/buddy'
@@ -256,9 +276,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/cancel-subscription'
     | '/privacy'
     | '/refund'
     | '/terms'
+    | '/therapist-offer'
     | '/analysis'
     | '/archive'
     | '/buddy'
@@ -281,9 +303,11 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/cancel-subscription'
     | '/privacy'
     | '/refund'
     | '/terms'
+    | '/therapist-offer'
     | '/_authenticated/analysis'
     | '/_authenticated/archive'
     | '/_authenticated/buddy'
@@ -307,9 +331,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CancelSubscriptionRoute: typeof CancelSubscriptionRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsRoute: typeof TermsRoute
+  TherapistOfferRoute: typeof TherapistOfferRoute
   ApiPublicNurAiRoute: typeof ApiPublicNurAiRoute
   ApiPublicCronJournalRemindersRoute: typeof ApiPublicCronJournalRemindersRoute
   ApiPublicPaymentsFreedompayRoute: typeof ApiPublicPaymentsFreedompayRoute
@@ -339,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cancel-subscription': {
+      id: '/cancel-subscription'
+      path: '/cancel-subscription'
+      fullPath: '/cancel-subscription'
+      preLoaderRoute: typeof CancelSubscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -358,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/therapist-offer': {
+      id: '/therapist-offer'
+      path: '/therapist-offer'
+      fullPath: '/therapist-offer'
+      preLoaderRoute: typeof TherapistOfferRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/analysis': {
@@ -521,9 +561,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  CancelSubscriptionRoute: CancelSubscriptionRoute,
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsRoute: TermsRoute,
+  TherapistOfferRoute: TherapistOfferRoute,
   ApiPublicNurAiRoute: ApiPublicNurAiRoute,
   ApiPublicCronJournalRemindersRoute: ApiPublicCronJournalRemindersRoute,
   ApiPublicPaymentsFreedompayRoute: ApiPublicPaymentsFreedompayRoute,
