@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/care")({
         property: "og:description",
         content: "Пошаговые карточки на трудный момент: дыхание, заземление, ритуал сна.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CarePage,

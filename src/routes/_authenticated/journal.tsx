@@ -40,6 +40,8 @@ export const Route = createFileRoute("/_authenticated/journal")({
         property: "og:description",
         content: "Запись до 3 минут, метка настроения и продолжение твоей серии дней.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: JournalPage,
