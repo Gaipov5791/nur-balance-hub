@@ -35,6 +35,8 @@ export const Route = createFileRoute("/_authenticated/archive")({
         property: "og:description",
         content: "Смотри динамику состояния по дням и пересматривай свои записи.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ArchivePage,

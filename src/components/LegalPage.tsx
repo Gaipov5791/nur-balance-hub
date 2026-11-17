@@ -4,7 +4,7 @@ import { PaymentBadges, PaymentInfo } from "@/components/PaymentBadges";
 
 type Kind = keyof typeof LEGAL_DOCS;
 
-const isHeading = (t: string) => /^\d+\.\s+[А-ЯЁA-Z\s,«»—-]+$/.test(t);
+const isHeading = (t: string) => /^\d+\.\s+\S/.test(t);
 
 export function LegalPage({ kind }: { kind: Kind }) {
   const [title, subtitle, ...rest] = LEGAL_DOCS[kind];
@@ -15,6 +15,8 @@ export function LegalPage({ kind }: { kind: Kind }) {
         <Link to="/terms" className="text-muted-foreground hover:text-primary">Оферта</Link>
         <Link to="/privacy" className="text-muted-foreground hover:text-primary">Конфиденциальность</Link>
         <Link to="/refund" className="text-muted-foreground hover:text-primary">Возврат</Link>
+        <Link to="/cancel-subscription" className="text-muted-foreground hover:text-primary">Отмена подписки</Link>
+        <Link to="/therapist-offer" className="text-muted-foreground hover:text-primary">Для психологов</Link>
       </nav>
       <h1 className="font-display text-2xl md:text-3xl">{title}</h1>
       <p className="mt-2 text-muted-foreground">{subtitle}</p>
@@ -23,7 +25,7 @@ export function LegalPage({ kind }: { kind: Kind }) {
           isHeading(p) ? (
             <h2 key={i} className="pt-4 font-display text-lg">{p}</h2>
           ) : (
-            <p key={i} className="text-sm md:text-base">{p}</p>
+            <p key={i} className="break-words text-sm md:text-base">{p}</p>
           ),
         )}
       </div>
@@ -42,6 +44,8 @@ export function LegalLinks({ className = "" }: { className?: string }) {
       <Link to="/terms" className="hover:text-primary underline-offset-2 hover:underline">Оферта</Link>
       <Link to="/privacy" className="hover:text-primary underline-offset-2 hover:underline">Конфиденциальность</Link>
       <Link to="/refund" className="hover:text-primary underline-offset-2 hover:underline">Возврат средств</Link>
+      <Link to="/cancel-subscription" className="hover:text-primary underline-offset-2 hover:underline">Правила отмены подписки</Link>
+      <Link to="/therapist-offer" className="hover:text-primary underline-offset-2 hover:underline">Договор-оферта для психологов</Link>
     </div>
   );
 }

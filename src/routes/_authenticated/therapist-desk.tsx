@@ -102,6 +102,15 @@ function TherapistDeskPage() {
 
   return (
     <AppShell title="Кабинет специалиста">
+      <section className="border-b border-border pb-4">
+        <h2 className="font-display text-base">Условия сотрудничества</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Ознакомься с договором-офертой для психологов. Подтвердить согласие можно письменно Оператору, как указано в разделе 3 договора.
+        </p>
+        <Button asChild variant="link" className="mt-1 h-auto whitespace-normal px-0 text-left">
+          <Link to="/therapist-offer">Договор-оферта для психологов →</Link>
+        </Button>
+      </section>
       {card.isLoading ? (
         <div className="surface grid place-items-center p-10">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />

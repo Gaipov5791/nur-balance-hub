@@ -51,6 +51,8 @@ export const Route = createFileRoute("/_authenticated/buddy")({
         property: "og:description",
         content: "Живой подбор собеседника и приватная комната с поддержкой в реальном времени.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: BuddyPage,
