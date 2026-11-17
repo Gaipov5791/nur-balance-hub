@@ -1,4 +1,4 @@
-import { LegalLinks } from "@/components/LegalPage";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PaymentBadges } from "@/components/PaymentBadges";
 import { Button } from "@/components/ui/button";
@@ -48,15 +48,19 @@ export function DemoPayDialog({ open, onOpenChange, title, description, priceLab
         <p className="rounded-xl bg-secondary p-3 text-xs text-muted-foreground">
           После нажатия «Оплатить» откроется защищённая страница Freedom Pay: введи данные карты и подтверди платёж кодом 3-D Secure. Данные карты не хранятся в Nur Balance.
         </p>
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          Нажимая «Оплатить», ты принимаешь условия:{" "}
+          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Публичной оферты</Link>
+          {" · "}
+          <Link to="/refund" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Правил возврата</Link>
+          {" · "}
+          <Link to="/cancel-subscription" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Правил отмены подписки</Link>.
+        </p>
         <DialogFooter>
           <Button className="w-full" onClick={pay} disabled={busy}>
             {busy ? "Переходим к оплате…" : `Оплатить ${priceLabel}`}
           </Button>
         </DialogFooter>
-        <p className="text-center text-xs text-muted-foreground">
-          Нажимая «Оплатить», ты принимаешь условия оферты и правила возврата.
-        </p>
-        <LegalLinks />
       </DialogContent>
     </Dialog>
   );
