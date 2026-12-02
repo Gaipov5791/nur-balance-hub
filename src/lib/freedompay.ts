@@ -1,6 +1,11 @@
 /** Freedom Pay signature helpers (pure, testable). */
 export type FpParams = Record<string, string>;
 
+/** Live mode is enabled only by an explicit `0`; missing configuration stays safe in test mode. */
+export function freedomPayTestingMode(value: string | undefined): "0" | "1" {
+  return value === "0" ? "0" : "1";
+}
+
 /** Values sorted by key, joined as `script;v1;v2;...;secret`. pg_sig itself is excluded. */
 export function fpSignString(script: string, params: FpParams, secret: string): string {
   const values = Object.keys(params)

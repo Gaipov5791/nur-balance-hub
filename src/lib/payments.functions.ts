@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { fpSign, xmlValue } from "./freedompay";
+import { fpSign, freedomPayTestingMode, xmlValue } from "./freedompay";
 
 const PRICES = { subscription: 2150, coin_pack: 1890 } as const;
 const TITLES = { subscription: "Подписка Nur Balance, 30 дней", coin_pack: "230 Nur-Coins" } as const;
@@ -14,7 +14,7 @@ export const startPayment = createServerFn({ method: "POST" })
     const merchant = process.env["FREEDOM_PAY_MERCHANT_ID"];
     const secret = process.env["FREEDOM_PAY_SECRET_KEY"];
     if (!merchant || !secret) throw new Error("Оплата временно недоступна");
-    const testing = (process.env["FREEDOM_PAY_TESTING"] ?? "1") !== "0";
+    const testingMode = freedomPayTestingMode(process.env["FREEDOM_PAY_TESTING"]);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const amount = PRICES[data.kind];
     const { data: order, error } = await supabaseAdmin
@@ -37,7 +37,7 @@ export const startPayment = createServerFn({ method: "POST" })
       pg_success_url: `${back}?paid=${order.id}`,
       pg_failure_url: `${back}?payfail=1`,
       pg_user_id: context.userId,
-      pg_testing_mode: testing ? "1" : "0",
+      pg_testing_mode: testingMode,
       pg_language: "ru",
     };
     params["pg_sig"] = await fpSign("init_payment.php", params, secret);
