@@ -59,12 +59,13 @@ export function ReminderInline() {
 
   return (
     <div className="surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between">
         <p className="flex min-w-0 items-center gap-2 font-display text-base">
           <Bell className="size-4 shrink-0 text-primary" /> Напоминание о дневнике
         </p>
         <Switch
           id="journal-reminder"
+          className="shrink-0"
           checked={enabled}
           onCheckedChange={setEnabled}
           aria-label="Присылать напоминание"
@@ -73,18 +74,19 @@ export function ReminderInline() {
       <p className="mt-2 text-sm text-muted-foreground">
         Если записи за день ещё нет, придёт мягкое напоминание. Настроить можно прямо здесь.
       </p>
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-32 flex-1 space-y-1.5">
+      <div className="mt-4 grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor="journal-reminder-time">Время</Label>
           <Input
             id="journal-reminder-time"
             type="time"
+            className="min-w-0 max-w-full"
             value={time}
             disabled={!enabled}
             onChange={(e) => setTime(normalizeReminderTime(e.target.value))}
           />
         </div>
-        <Button onClick={() => void save()} disabled={saving || !dirty}>
+        <Button className="w-full shrink-0 sm:w-auto" onClick={() => void save()} disabled={saving || !dirty}>
           {saving ? "Сохранение…" : "Сохранить"}
         </Button>
       </div>
