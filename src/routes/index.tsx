@@ -14,13 +14,20 @@ import { calendarMonth, formatRuDay } from "@/lib/dates";
 import { listJournalEntries } from "@/lib/journal.functions";
 import { formatTime } from "@/components/VideoRecorder";
 import { browserTimeZone, localDateInZone } from "@/lib/reminders";
+import { hasSeenStories } from "@/lib/onboarding-storage";
 
 export const Route = createFileRoute("/")({
   ssr: false,
   beforeLoad: async ({ location }) => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) {
-      throw redirect({ to: "/auth", search: { redirect: location.pathname } });
+      if (!hasSeenStories()) {
+        throw redirect({ to: "/onboarding" });
+      }
+      throw redirect({
+        to: "/auth",
+        search: { redirect: location.pathname, mode: "welcome" },
+      });
     }
   },
   head: () => ({

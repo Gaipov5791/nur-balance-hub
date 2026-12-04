@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
-  mode: z.enum(["login", "signup", "reset", "update"]).optional(),
+  mode: z.enum(["welcome", "login", "signup", "reset", "update"]).optional(),
 });
 
 export const Route = createFileRoute("/auth")({
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "login" | "signup" | "reset" | "update" | "onboarding" | "confirm";
+type Mode = "welcome" | "login" | "signup" | "reset" | "update" | "onboarding" | "confirm";
 
 function safeRedirect(r?: string) {
   return r && r.startsWith("/") && !r.startsWith("//") ? r : "/";
@@ -60,7 +60,7 @@ function humanAuthError(message: string) {
 function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>(search.mode ?? "login");
+  const [mode, setMode] = useState<Mode>(search.mode ?? "welcome");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -219,6 +219,27 @@ function AuthPage() {
             <div className="grid place-items-center py-20 text-muted-foreground">
               <Loader2 className="size-6 animate-spin" />
             </div>
+          ) : mode === "welcome" ? (
+            <>
+              <h2 className="text-2xl">Рады видеть тебя!</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Зарегистрируйся или войди, чтобы начать путь к себе в Nur Balance.
+              </p>
+              <div className="mt-8 space-y-3">
+                <Button type="button" className="w-full" size="lg" onClick={() => setMode("signup")}>
+                  Зарегистрироваться
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  size="lg"
+                  onClick={() => setMode("login")}
+                >
+                  Войти
+                </Button>
+              </div>
+            </>
           ) : mode === "login" || mode === "signup" ? (
             <>
               <h2 className="text-2xl">{mode === "login" ? "Вход в Nur Balance" : "Регистрация"}</h2>

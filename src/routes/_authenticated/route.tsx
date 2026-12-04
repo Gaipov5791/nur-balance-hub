@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/AppShell";
+import { hasSeenStories } from "@/lib/onboarding-storage";
 
 function LoadingSplash() {
   return (
@@ -20,7 +21,13 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) {
-      throw redirect({ to: "/auth", search: { redirect: location.pathname } });
+      if (!hasSeenStories()) {
+        throw redirect({ to: "/onboarding" });
+      }
+      throw redirect({
+        to: "/auth",
+        search: { redirect: location.pathname, mode: "welcome" },
+      });
     }
     return { user: data.user };
   },

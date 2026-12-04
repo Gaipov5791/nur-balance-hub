@@ -35,6 +35,7 @@ import {
   normalizeReminderTime,
 } from "@/lib/reminders";
 import { readTheme, saveTheme, THEMES, type ThemeId } from "@/lib/theme";
+import { clearStoriesSeen } from "@/lib/onboarding-storage";
 
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -355,6 +356,7 @@ function SettingsPage() {
             </div>
           </div>
 
+          <AboutAppCard />
 
           <PasswordCard />
 
@@ -365,6 +367,30 @@ function SettingsPage() {
         </section>
       </div>
     </AppShell>
+  );
+}
+
+function AboutAppCard() {
+  const navigate = useNavigate();
+
+  return (
+    <div className="surface p-5">
+      <h2 className="font-display text-base">О приложении</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Ещё раз посмотри короткое знакомство с возможностями Nur Balance.
+      </p>
+      <Button
+        type="button"
+        variant="secondary"
+        className="mt-4"
+        onClick={() => {
+          clearStoriesSeen();
+          void navigate({ to: "/onboarding", search: { replay: "1" } });
+        }}
+      >
+        Показать знакомство
+      </Button>
+    </div>
   );
 }
 
