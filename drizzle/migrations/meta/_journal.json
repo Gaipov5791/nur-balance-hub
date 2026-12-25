@@ -64,6 +64,20 @@
       "when": 1798207391660,
       "tag": "0008_journal_owner_only",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798208405086,
+      "tag": "0009_journal_telegram_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798208472332,
+      "tag": "0010_user_telegram_policy_perf",
+      "breakpoints": true
     }
   ]
 }

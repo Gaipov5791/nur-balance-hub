@@ -1,3 +1,4 @@
+import { JournalTelegramConnect } from "@/components/JournalTelegramConnect";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { DataAccountCard } from "@/components/DataAccountCard";
 import { useProfile, useSignOut } from "@/hooks/useAuth";
@@ -423,7 +424,7 @@ function ReminderCard() {
       await qc.invalidateQueries({ queryKey: ["profile"] });
       toast.success(
         enabled
-          ? "Напоминание сохранено. Письмо придёт на email аккаунта, если за день ещё нет записи."
+          ? "Напоминание сохранено. Оно придёт, если за день ещё нет записи."
           : "Напоминание выключено",
       );
     } catch (e) {
@@ -440,8 +441,8 @@ function ReminderCard() {
     <div className="surface p-5">
       <h2 className="font-display text-base">Напоминание о дневнике</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Раз в день в удобное время придёт письмо: «Как прошёл день? Запиши видео». Если запись за
-        сегодня уже есть, мы не потревожим.
+        Раз в день в удобное время придёт напоминание: письмом или, если подключён бот, сообщением в
+        Telegram. Если запись за сегодня уже есть, мы не потревожим.
       </p>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl bg-secondary/70 p-4">
         <div className="min-w-0">
@@ -466,6 +467,7 @@ function ReminderCard() {
       <Button className="mt-4 w-full sm:w-auto" onClick={() => void save()} disabled={saving}>
         {saving ? "Сохранение…" : "Сохранить напоминание"}
       </Button>
+      <JournalTelegramConnect />
     </div>
   );
 }

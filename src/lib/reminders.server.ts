@@ -20,6 +20,7 @@ export type ReminderRunResult = {
   sent: number;
   skipped: number;
   emails: number;
+  telegram: number;
   errors: string[];
 };
 
@@ -60,8 +61,22 @@ export async function runJournalReminders(now = new Date()): Promise<ReminderRun
     sent: 0,
     skipped: 0,
     emails: 0,
+    telegram: 0,
     errors: [],
   };
+
+  // Users who connected the bot get the reminder in Telegram instead of email.
+  const chats = new Map<string, number>();
+  if (due.length > 0) {
+    const { data: links } = await supabaseAdmin
+      .from("user_telegram")
+      .select("user_id, chat_id")
+      .in(
+        "user_id",
+        due.map((p) => p.id),
+      );
+    for (const link of links ?? []) chats.set(link.user_id, Number(link.chat_id));
+  }
 
   for (const profile of due) {
     const localDate = localDateInZone(now, profile.reminder_timezone);
@@ -85,19 +100,42 @@ export async function runJournalReminders(now = new Date()): Promise<ReminderRun
       result.errors.push(`notify:${profile.id}`);
     }
 
-    try {
-      const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(
-        profile.id,
-      );
-      const email = userData.user?.email;
-      if (userError || !email) {
-        result.errors.push(`email-missing:${profile.id}`);
-      } else {
-        await sendJournalReminderEmail({ to: email, name: profile.name });
-        result.emails += 1;
+    let viaTelegram = false;
+    const chatId = chats.get(profile.id);
+    if (chatId !== undefined) {
+      try {
+        const { sendTelegram } = await import("@/lib/telegram.server");
+        const { journalReminderMessage } = await import("@/lib/telegram");
+        await sendTelegram(chatId, journalReminderMessage(profile.name));
+        viaTelegram = true;
+        result.telegram += 1;
+      } catch (cause) {
+        const { TelegramError } = await import("@/lib/telegram.server");
+        console.error(`Journal reminder via Telegram failed for ${profile.id}`, cause);
+        // Bot blocked: drop the stale link; the email below still reaches the user.
+        if (cause instanceof TelegramError && cause.status === 403) {
+          await supabaseAdmin.from("user_telegram").delete().eq("user_id", profile.id);
+        }
+        result.errors.push(`telegram:${profile.id}`);
       }
-    } catch (cause) {
-      result.errors.push(cause instanceof Error ? cause.message : `email:${profile.id}`);
+    }
+
+    if (!viaTelegram) {
+      try {
+        const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(
+          profile.id,
+        );
+        const email = userData.user?.email;
+        if (userError || !email) {
+          result.errors.push(`email-missing:${profile.id}`);
+        } else {
+          await sendJournalReminderEmail({ to: email, name: profile.name });
+          result.emails += 1;
+        }
+      } catch (cause) {
+        result.errors.push(cause instanceof Error ? cause.message : `email:${profile.id}`);
+      }
+
     }
 
     result.sent += 1;

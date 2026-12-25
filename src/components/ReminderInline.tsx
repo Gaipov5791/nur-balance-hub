@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { JournalTelegramConnect } from "@/components/JournalTelegramConnect";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -90,6 +91,7 @@ export function ReminderInline() {
           {saving ? "Сохранение…" : "Сохранить"}
         </Button>
       </div>
+      <JournalTelegramConnect />
     </div>
   );
 }

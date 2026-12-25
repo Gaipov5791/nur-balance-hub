@@ -147,3 +147,35 @@ export function buildTelegramMessage(
     button: chatUrl ? { text: "Открыть чат", url: chatUrl } : desk,
   };
 }
+
+// ---- Journal reminders for app users (same bot, separate link table) ----
+
+/** Journal link codes start with "j"; therapist codes are plain hex. */
+export function linkCodeKind(code: string): "journal" | "therapist" {
+  return code.startsWith("j") ? "journal" : "therapist";
+}
+
+export function journalReminderMessage(name?: string | null): TgMessage {
+  const who = name?.trim() ? `${escapeHtml(shorten(name, 40))}, как` : "Как";
+  return {
+    text: `🌿 <b>${who} прошёл день?</b>\nЗаписи в дневнике за сегодня ещё нет. Пара минут — и день сохранён.\n\n/stop — отключить напоминания.`,
+    button: { text: "Открыть дневник", url: `${APP_URL}/journal` },
+  };
+}
+
+export function journalTestMessage(time: string): TgMessage {
+  return {
+    text: `✅ <b>Nur Balance</b>\nНапоминания о дневнике будут приходить сюда в ${escapeHtml(time)}, если записи за день ещё нет.`,
+    button: { text: "Открыть дневник", url: `${APP_URL}/journal` },
+  };
+}
+
+/** Reply to /stop: the command switches off everything this chat was receiving. */
+export function stopReply(hadTherapist: boolean, hadJournal: boolean): string {
+  if (hadTherapist && hadJournal) {
+    return "Всё отключено: и уведомления о записях клиентов, и напоминания о дневнике. Подключить снова можно в «Кабинете специалиста» и в «Дневнике».";
+  }
+  if (hadTherapist) return "Уведомления отключены. Подключить снова можно в «Кабинете специалиста».";
+  if (hadJournal) return "Напоминания о дневнике отключены. Подключить снова можно в «Дневнике» в приложении.";
+  return "К этому чату ничего не подключено — бот не будет писать.";
+}

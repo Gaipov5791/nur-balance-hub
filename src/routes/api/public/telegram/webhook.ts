@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 const HELP =
-  "Это бот уведомлений Nur Balance для специалистов.\n\n" +
-  "Чтобы получать сюда новые записи и напоминания, открой «Кабинет специалиста» в приложении и нажми «Подключить Telegram».\n\n" +
-  "/stop — отключить уведомления.";
+  "Это бот Nur Balance.\n\n" +
+  "• Напоминания о дневнике: открой «Дневник» в приложении и нажми «Подключить Telegram».\n" +
+  "• Уведомления для специалистов: «Кабинет специалиста» → «Подключить Telegram».\n\n" +
+  "/stop — отключить всё, что приходит в этот чат.";
 
 function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -50,7 +51,24 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const start = /^\/start(?:@\w+)?(?:\s+([A-Za-z0-9_-]{8,64}))?$/.exec(text);
 
-          if (start?.[1]) {
+          const { linkCodeKind, stopReply } = await import("@/lib/telegram");
+
+          if (start?.[1] && linkCodeKind(start[1]) === "journal") {
+            const { data: linked, error } = await supabaseAdmin.rpc(
+              "consume_journal_telegram_link_code",
+              {
+                _code: start[1],
+                _chat_id: chatId,
+                _username: (msg?.from?.username ?? "").slice(0, 64),
+              },
+            );
+            if (error) throw error;
+            await reply(
+              linked === true
+                ? "✅ Готово! Напоминания о дневнике будут приходить сюда в выбранное тобой время, если записи за день ещё нет. Время можно поменять в «Дневнике».\n\n/stop — отключить."
+                : "Ссылка устарела или уже использована. Открой «Дневник» в приложении и нажми «Подключить Telegram» ещё раз.",
+            );
+          } else if (start?.[1]) {
             const { data: name, error } = await supabaseAdmin.rpc("consume_telegram_link_code", {
               _code: start[1],
               _chat_id: chatId,
@@ -67,12 +85,20 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
               );
             }
           } else if (/^\/stop(?:@\w+)?$/.test(text)) {
-            const { error } = await supabaseAdmin
+            // /stop switches off everything this chat receives (decided by the owner).
+            const therapist = await supabaseAdmin
               .from("therapist_telegram")
               .delete()
-              .eq("chat_id", chatId);
-            if (error) throw error;
-            await reply("Уведомления отключены. Подключить снова можно в «Кабинете специалиста».");
+              .eq("chat_id", chatId)
+              .select("therapist_id");
+            if (therapist.error) throw therapist.error;
+            const journal = await supabaseAdmin
+              .from("user_telegram")
+              .delete()
+              .eq("chat_id", chatId)
+              .select("user_id");
+            if (journal.error) throw journal.error;
+            await reply(stopReply((therapist.data ?? []).length > 0, (journal.data ?? []).length > 0));
           } else {
             await reply(HELP);
           }

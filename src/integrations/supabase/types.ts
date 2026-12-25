@@ -1136,6 +1136,66 @@ export type Database = {
         }
         Relationships: []
       }
+      user_telegram: {
+        Row: {
+          chat_id: number
+          linked_at: string
+          tg_username: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          linked_at?: string
+          tg_username?: string | null
+          user_id: string
+        }
+        Update: {
+          chat_id?: number
+          linked_at?: string
+          tg_username?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_telegram_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_telegram_link_codes: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_telegram_link_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1221,8 +1281,16 @@ export type Database = {
         Returns: boolean
       }
       consume_ai_message: { Args: Record<PropertyKey, never>; Returns: Json }
+      consume_journal_telegram_link_code: {
+        Args: { _chat_id: number; _code: string; _username: string }
+        Returns: boolean
+      }
       consume_telegram_link_code: {
         Args: { _chat_id: number; _code: string; _username: string }
+        Returns: string
+      }
+      create_journal_telegram_link_code: {
+        Args: Record<PropertyKey, never>
         Returns: string
       }
       create_telegram_link_code: {
@@ -1316,6 +1384,10 @@ export type Database = {
       sync_assigned_admins: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      unlink_my_journal_telegram: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       unlink_my_telegram: {
         Args: Record<PropertyKey, never>

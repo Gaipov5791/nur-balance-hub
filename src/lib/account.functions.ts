@@ -16,6 +16,7 @@ const OWN_TABLES: [string, string][] = [
   ["therapist_requests", "user_id"],
   ["app_feedback", "user_id"],
   ["notifications", "user_id"],
+  ["user_telegram", "user_id"],
 ];
 
 // Rows removed on account deletion (payment_orders kept for accounting, unlinked by user deletion).
@@ -31,6 +32,7 @@ const DELETE_TABLES: [string, string][] = [
   ["therapist_requests", "user_id"],
   ["app_feedback", "user_id"],
   ["notifications", "user_id"],
+  ["user_telegram", "user_id"],
   ["buddy_queue", "user_id"],
   ["buddy_blocks", "user_id"],
   ["reward_redemptions", "user_id"],

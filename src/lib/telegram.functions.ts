@@ -42,3 +42,36 @@ export const flushTelegramNotifications = createServerFn({ method: "POST" })
     const r = await flushTelegramOutbox(10);
     return { sent: r.sent };
   });
+
+/** Creates a one-time deep link that connects the caller's account to the bot for journal reminders. */
+export const getJournalTelegramLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: code, error } = await context.supabase.rpc("create_journal_telegram_link_code");
+    if (error || !code) throw new Error("Не удалось создать ссылку");
+    const { botUsername } = await import("@/lib/telegram.server");
+    const username = await botUsername();
+    return { url: `https://t.me/${username}?start=${code}`, username };
+  });
+
+/** Sends a test journal reminder to the caller's linked Telegram chat. */
+export const sendJournalTelegramTest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: link } = await context.supabase
+      .from("user_telegram")
+      .select("chat_id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!link) throw new Error("Telegram ещё не подключён");
+    const { data: profile } = await context.supabase
+      .from("profiles")
+      .select("reminder_time")
+      .eq("id", context.userId)
+      .maybeSingle();
+    const { sendTelegram } = await import("@/lib/telegram.server");
+    const { journalTestMessage } = await import("@/lib/telegram");
+    const { normalizeReminderTime } = await import("@/lib/reminders");
+    await sendTelegram(Number(link.chat_id), journalTestMessage(normalizeReminderTime(profile?.reminder_time)));
+    return { ok: true as const };
+  });

@@ -35,3 +35,25 @@ describe("client text", () => {
     expect(msg?.text).not.toContain("<b>x</b>");
   });
 });
+
+import { journalReminderMessage, linkCodeKind, stopReply } from "@/lib/telegram";
+
+describe("journal reminders in Telegram", () => {
+  it("tells journal link codes from therapist codes", () => {
+    expect(linkCodeKind("j0123456789abcdef0123456789abcdef")).toBe("journal");
+    expect(linkCodeKind("0123456789abcdef0123456789abcdef")).toBe("therapist");
+  });
+
+  it("reminder opens the journal and carries no diary content", () => {
+    const msg = journalReminderMessage("Асель <b>");
+    expect(msg.button?.url).toBe("https://nur-balance-hub.lovable.app/journal");
+    expect(msg.text).toContain("Асель &lt;b&gt;");
+  });
+
+  it("/stop reports everything it switched off", () => {
+    expect(stopReply(true, true)).toContain("Всё отключено");
+    expect(stopReply(false, true)).toContain("Напоминания о дневнике отключены");
+    expect(stopReply(true, false)).toContain("Уведомления отключены");
+    expect(stopReply(false, false)).toContain("ничего не подключено");
+  });
+});
