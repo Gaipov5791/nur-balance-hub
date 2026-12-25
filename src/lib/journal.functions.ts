@@ -134,7 +134,7 @@ export const getEntryPlaybackUrl = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ entryId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    // RLS restricts this read to the owner (or an admin role).
+    // RLS restricts this read to the owner; nobody else, admins included, can open it.
     const { data: entry, error } = await supabase
       .from("journal_entries")
       .select("video_path, mime_type")

@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Download, Loader2, Mic, RefreshCw, Save, Video } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { CoinsPanel, TipPanel } from "@/components/panels";
 import { ReminderInline } from "@/components/ReminderInline";
 import { DailyQuestionCard } from "@/components/DailyQuestionCard";
+import { FirstVisitHint } from "@/components/FirstVisitHint";
 import { VideoRecorder, formatTime, type RecordingResult, type RecorderState } from "@/components/VideoRecorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,14 @@ import {
 import { moodKeys, moods, type MoodKey } from "@/data/demo";
 import { useAuth } from "@/hooks/useAuth";
 import { createJournalEntry, MAX_RECORD_SECONDS, VIDEO_BUCKET } from "@/lib/journal.functions";
+import {
+  clearDraftForm,
+  clearDraftRecording,
+  loadDraftForm,
+  loadDraftRecording,
+  saveDraftForm,
+  saveDraftRecording,
+} from "@/lib/journal-draft";
 import { localDateString, uploadWithRetry } from "@/lib/upload";
 
 export const Route = createFileRoute("/_authenticated/journal")({
@@ -88,8 +97,52 @@ function JournalPage() {
   // Remember uploaded paths so a retry after a server error doesn't re-upload.
   const [uploaded, setUploaded] = useState<{ video: string; thumb: string | null } | null>(null);
 
+  // An unsaved recording brought back from this device after the page was closed.
+  const [restored, setRestored] = useState<RecordingResult | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const savingRef = useRef(false);
+  // One file name per recording: a repeated submit can never create a second entry.
+  const uploadBaseRef = useRef<string | null>(null);
+  const saveSectionRef = useRef<HTMLElement>(null);
+  const userId = user?.id ?? null;
+
   const busy = step === "uploading" || step === "saving";
   const hasUnsaved = !!recording && step !== "done";
+
+  // Bring back the unfinished entry (emotion, note and the recording itself).
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    const form = loadDraftForm(userId);
+    if (form) {
+      setMood(form.mood);
+      setLevel(form.level);
+      setNote(form.note);
+    }
+    setDraftReady(true);
+    void loadDraftRecording(userId).then((draft) => {
+      if (cancelled || !draft) return;
+      const result: RecordingResult = {
+        blob: draft.blob,
+        mimeType: draft.mimeType,
+        durationSeconds: draft.durationSeconds,
+        thumbnail: draft.thumbnail,
+        previewUrl: URL.createObjectURL(draft.blob),
+      };
+      uploadBaseRef.current = null;
+      setRecordMode(draft.mode);
+      setRestored(result);
+      setRecording(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !draftReady || step === "done") return;
+    saveDraftForm(userId, { mood, level, note });
+  }, [userId, draftReady, step, mood, level, note]);
 
   useEffect(() => {
     if (!hasUnsaved) return;
@@ -103,6 +156,9 @@ function JournalPage() {
 
   const resetForm = () => {
     setRecording(null);
+    setRestored(null);
+    uploadBaseRef.current = null;
+    if (userId) void clearDraftRecording(userId);
     setUploaded(null);
     setStep("idle");
     setSaveError(null);
@@ -119,16 +175,20 @@ function JournalPage() {
 
   const save = async () => {
     if (!recording || !mood || !user) return;
+    if (savingRef.current) return; // a second tap while the first one is still running
+    savingRef.current = true;
     setSaveError(null);
+    let failedAt: "upload" | "save" = "upload";
     try {
       let paths = uploaded;
       if (!paths) {
         setStep("uploading");
-        const base = `${user.id}/${Date.now()}-${crypto.randomUUID()}`;
+        uploadBaseRef.current ??= `${user.id}/${Date.now()}-${crypto.randomUUID()}`;
+        const base = uploadBaseRef.current;
         const videoPath = `${base}.${extFor(recording.mimeType)}`;
         await uploadWithRetry(VIDEO_BUCKET, videoPath, recording.blob, recording.mimeType, {
           onAttempt: (a, t) =>
-            setProgressText(a === 1 ? "Загружаем видео…" : `Повторная попытка ${a} из ${t}…`),
+            setProgressText(a === 1 ? "Загружаем запись…" : `Повторная попытка ${a} из ${t}…`),
         });
         let thumbPath: string | null = null;
         if (recording.thumbnail) {
@@ -146,6 +206,7 @@ function JournalPage() {
         setUploaded(paths);
       }
 
+      failedAt = "save";
       setStep("saving");
       setProgressText("Сохраняем запись…");
       const result = await createEntry({
@@ -162,13 +223,29 @@ function JournalPage() {
         },
       });
       setStep("done");
+      clearDraftForm(user.id);
+      void clearDraftRecording(user.id);
+      setRestored(null);
+      setMood(null);
+      setLevel(3);
+      setNote("");
       qc.invalidateQueries({ queryKey: ["profile"] });
       qc.invalidateQueries({ queryKey: ["journal"] });
       void result;
       toast.success("Запись сохранена. Её видишь только ты");
     } catch (err) {
+      console.error("journal save failed", {
+        failedAt,
+        error: err,
+        mimeType: recording.mimeType,
+        sizeBytes: recording.blob.size,
+        durationSeconds: recording.durationSeconds,
+        online: navigator.onLine,
+      });
       setStep("failed");
       setSaveError(err instanceof Error ? err.message : "Неизвестная ошибка");
+    } finally {
+      savingRef.current = false;
     }
   };
 
@@ -182,6 +259,27 @@ function JournalPage() {
         </>
       }
     >
+      <div className="mb-4">
+        <FirstVisitHint
+          id="journal-privacy"
+          title="Дневник видишь только ты"
+          reopenLabel="Кто видит мои записи?"
+        >
+          <p>
+            Видео, голос и заметки доступны только тебе. В приложении их не могут открыть ни другие
+            пользователи, ни психологи, ни администраторы Nur Balance.
+          </p>
+          <p>
+            Если ты сам(а) запускаешь ИИ-анализ, речь из записей за выбранный период превращается в
+            текст и передаётся ИИ-сервису, чтобы подготовить разбор. Без твоего запуска этого не
+            происходит.
+          </p>
+          <p>
+            PIN-код в настройках закрывает архив на этом устройстве — на случай, если телефон
+            окажется в чужих руках.
+          </p>
+        </FirstVisitHint>
+      </div>
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">
           <div className="surface flex flex-wrap items-center gap-2 p-2">
@@ -216,21 +314,48 @@ function JournalPage() {
             maxSeconds={MAX_RECORD_SECONDS}
             locked={busy}
             onStateChange={setRecorderState}
+            restored={restored}
             onRecorded={(r) => {
               setRecording(r);
+              setRestored(null);
+              uploadBaseRef.current = null;
               setUploaded(null);
               setStep("idle");
               setSaveError(null);
+              if (userId) {
+                void saveDraftRecording(userId, {
+                  blob: r.blob,
+                  mimeType: r.mimeType,
+                  durationSeconds: r.durationSeconds,
+                  thumbnail: r.thumbnail,
+                  mode: recordMode,
+                  savedAt: Date.now(),
+                });
+              }
+              // On a phone the save form sits below the recorder: bring it into view.
+              if (!window.matchMedia("(min-width: 1024px)").matches) {
+                saveSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
             }}
             onDiscard={resetForm}
           />
+          {restored && step !== "done" ? (
+            <div role="status" className="rounded-2xl bg-primary-soft p-4 text-sm">
+              <p className="font-semibold">Мы вернули твою несохранённую запись</p>
+              <p className="mt-1 text-foreground/80">
+                Она хранилась только на этом устройстве. Выбери эмоцию и нажми «Сохранить запись» —
+                или перезапиши, если она больше не нужна.
+              </p>
+            </div>
+          ) : null}
           <ReminderInline />
           {step === "failed" && saveError ? (
             <div className="surface border-destructive/40 p-4">
               <p className="text-sm font-semibold text-destructive">Не удалось сохранить запись</p>
               <p className="mt-1 text-sm text-muted-foreground">{saveError}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Видео осталось на этом экране — ничего не потеряно. Проверь интернет и повтори.
+                Запись не потеряна: она осталась на этом устройстве и вернётся, даже если закрыть
+                страницу. Проверь интернет и повтори.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" onClick={save}>
@@ -244,7 +369,7 @@ function JournalPage() {
           ) : null}
         </div>
 
-        <section className="surface p-5">
+        <section ref={saveSectionRef} className="surface scroll-mt-24 p-5">
           {step === "done" ? (
             <div className="text-center">
               <CheckCircle2 className="mx-auto size-10 text-primary" />
@@ -352,14 +477,15 @@ function JournalPage() {
                   Эмоция: {mood ? `${moods[mood].emoji} ${moods[mood].label}` : "—"} · интенсивность {level}/5
                 </p>
                 <p className="text-muted-foreground">
-                  Запись будет зашифрованно загружена в твой личный архив. Её увидишь только ты.
+                  Запись загрузится по защищённому соединению в твой личный архив. Её увидишь только
+                  ты.
                 </p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Вернуться</AlertDialogCancel>
-            <AlertDialogAction onClick={save}>Отправить</AlertDialogAction>
+            <AlertDialogAction onClick={() => void save()}>Сохранить</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

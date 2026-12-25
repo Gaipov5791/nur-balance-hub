@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Loader2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { FirstVisitHint } from "@/components/FirstVisitHint";
 import { CoinsPanel } from "@/components/panels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -297,6 +298,26 @@ function TherapistsPage() {
         Выбери специалиста и отправь заявку — после подтверждения записи откроется личный чат в
         приложении.
       </p>
+      <div className="mb-4">
+        <FirstVisitHint
+          id="therapists-privacy"
+          title="Что увидит психолог"
+          reopenLabel="Кто видит мою заявку и переписку?"
+        >
+          <p>
+            Психолог, которого ты выберешь, увидит только твою заявку: имя, контакт, тему и удобное
+            время. После подтверждения записи — вашу переписку в чате, включая голосовые и файлы.
+          </p>
+          <p>
+            Заявки и переписку с психологом также могут просматривать администраторы Nur Balance —
+            чтобы помогать с записью и разбирать жалобы.
+          </p>
+          <p>
+            Твой дневник, отметки настроения и ИИ-разборы психологу и администраторам не видны. Ими
+            ты делишься сам(а), только если расскажешь о них в чате.
+          </p>
+        </FirstVisitHint>
+      </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.95fr)]">
         <section className="min-w-0 space-y-3">
           {list.isLoading ? (

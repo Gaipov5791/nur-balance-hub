@@ -31,19 +31,29 @@ const STATE_LABEL: Record<RecorderState, string> = {
   error: "Ошибка",
 };
 
-function pickMimeType(audioOnly: boolean): string {
-  const candidates = audioOnly
-    ? ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
-    : [
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm",
-        "video/mp4;codecs=avc1,mp4a.40.2",
-        "video/mp4",
-      ];
-  if (typeof MediaRecorder === "undefined") return "";
-  return candidates.find((c) => MediaRecorder.isTypeSupported(c)) ?? "";
+/** Safari (every iPhone and iPad browser) records and plays MP4 reliably; WebM there is patchy. */
+export function prefersMp4(userAgent: string): boolean {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return true;
+  return /Safari/i.test(userAgent) && !/Chrome|Chromium|Edg|OPR|Android/i.test(userAgent);
 }
+
+export function mimeCandidates(audioOnly: boolean, mp4First: boolean): string[] {
+  const webm = audioOnly
+    ? ["audio/webm;codecs=opus", "audio/webm"]
+    : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  const mp4 = audioOnly ? ["audio/mp4"] : ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"];
+  const rest = audioOnly ? ["audio/ogg;codecs=opus"] : [];
+  return mp4First ? [...mp4, ...webm, ...rest] : [...webm, ...mp4, ...rest];
+}
+
+function pickMimeType(audioOnly: boolean): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  const mp4First = typeof navigator !== "undefined" && prefersMp4(navigator.userAgent);
+  return mimeCandidates(audioOnly, mp4First).find((c) => MediaRecorder.isTypeSupported(c)) ?? "";
+}
+
+const INTERRUPTED_NOTICE =
+  "Запись остановилась: приложение было свёрнуто или камеру занял звонок. Записанная часть не потеряна — её можно сохранить или перезаписать.";
 
 function describeMediaError(err: unknown): string {
   const name = (err as { name?: string } | null)?.name ?? "";
@@ -83,6 +93,8 @@ type Props = {
   onStateChange?: (state: RecorderState) => void;
   /** "audio" records voice only (no camera). */
   mode?: "video" | "audio";
+  /** An unsaved recording brought back from the device; shown as if just recorded. */
+  restored?: RecordingResult | null;
 };
 
 export function VideoRecorder({
@@ -92,12 +104,14 @@ export function VideoRecorder({
   locked,
   onStateChange,
   mode = "video",
+  restored = null,
 }: Props) {
   const audioOnly = mode === "audio";
   const [state, setStateRaw] = useState<RecorderState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -109,6 +123,8 @@ export function VideoRecorder({
   const accumulatedRef = useRef(0); // seconds recorded before current segment
   const tickRef = useRef<number | null>(null);
   const stateRef = useRef<RecorderState>("idle");
+  const interruptedRef = useRef(false);
+  const finalizedRef = useRef(true);
 
   const setState = useCallback(
     (s: RecorderState) => {
@@ -189,6 +205,32 @@ export function VideoRecorder({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
+  // An unsaved recording found on the device is shown as a finished one.
+  useEffect(() => {
+    if (!restored) return;
+    accumulatedRef.current = restored.durationSeconds;
+    startedAtRef.current = 0;
+    setElapsed(restored.durationSeconds);
+    setError(null);
+    setPreviewUrl(restored.previewUrl);
+    setState("stopped");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restored]);
+
+  // Phones freeze the camera when the app is hidden (a call, another app): keep what is recorded.
+  useEffect(() => {
+    const onHidden = () => {
+      if (!document.hidden) return;
+      if (stateRef.current !== "recording" && stateRef.current !== "paused") return;
+      if (!window.matchMedia("(pointer: coarse)").matches) return;
+      interruptedRef.current = true;
+      stopRecording();
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => document.removeEventListener("visibilitychange", onHidden);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const enableCamera = async () => {
     setError(null);
     setState("requesting");
@@ -242,6 +284,8 @@ export function VideoRecorder({
   };
 
   const finalize = () => {
+    if (finalizedRef.current) return;
+    finalizedRef.current = true;
     stopTicker();
     const duration = Math.max(1, Math.round(currentElapsed()));
     startedAtRef.current = 0;
@@ -256,6 +300,8 @@ export function VideoRecorder({
     }
     const url = URL.createObjectURL(blob);
     setPreviewUrl(url);
+    setNotice(interruptedRef.current ? INTERRUPTED_NOTICE : null);
+    interruptedRef.current = false;
     setState("stopped");
     onRecorded({ blob, mimeType: type, durationSeconds: duration, thumbnail: thumbRef.current, previewUrl: url });
   };
@@ -275,14 +321,46 @@ export function VideoRecorder({
       chunksRef.current = [];
       thumbRef.current = null;
       accumulatedRef.current = 0;
-      const rec = new MediaRecorder(streamRef.current, { mimeType: mimeRef.current });
+      interruptedRef.current = false;
+      finalizedRef.current = false;
+      setNotice(null);
+      const stream = streamRef.current;
+      const rec = new MediaRecorder(stream, { mimeType: mimeRef.current });
       rec.ondataavailable = (e) => {
         if (e.data && e.data.size) chunksRef.current.push(e.data);
       };
-      rec.onerror = () => {
+      // The system took the camera or microphone away (call, another app): keep the recorded part.
+      const onTrackEnded = () => {
+        if (recorderRef.current !== rec || rec.state === "inactive") return;
+        interruptedRef.current = true;
+        stopRecording();
+      };
+      stream.getTracks().forEach((t) => t.addEventListener("ended", onTrackEnded, { once: true }));
+      rec.onerror = (event) => {
+        console.error("journal recorder error", {
+          error: (event as { error?: unknown }).error,
+          mimeType: mimeRef.current,
+          chunks: chunksRef.current.length,
+        });
         stopTicker();
-        setError("Во время записи произошла ошибка. Запись остановлена — попробуй ещё раз.");
-        setState("error");
+        if (startedAtRef.current) {
+          accumulatedRef.current = currentElapsed();
+          startedAtRef.current = 0;
+        }
+        if (!chunksRef.current.length) {
+          finalizedRef.current = true;
+          setError("Во время записи произошла ошибка. Запись остановлена — попробуй ещё раз.");
+          setState("error");
+          return;
+        }
+        interruptedRef.current = true;
+        try {
+          if (rec.state !== "inactive") rec.stop();
+        } catch {
+          /* the stop event below may never come */
+        }
+        // Some browsers never fire "stop" after an error.
+        window.setTimeout(finalize, 1500);
       };
       rec.onstop = finalize;
       recorderRef.current = rec;
@@ -339,7 +417,10 @@ export function VideoRecorder({
     accumulatedRef.current = 0;
     startedAtRef.current = 0;
     setElapsed(0);
+    setNotice(null);
     onDiscard();
+    const live = streamRef.current?.getTracks().every((t) => t.readyState === "live") ?? false;
+    if (!live) stopStream();
     if (streamRef.current) {
       setState("ready");
       setTimeout(attachLive, 0);
@@ -373,8 +454,8 @@ export function VideoRecorder({
               ? "Пауза. Продолжи или останови запись"
               : state === "stopped"
                 ? audioOnly
-                  ? "Прослушай запись и сохрани её справа"
-                  : "Посмотри запись и сохрани её справа"
+                  ? "Прослушай запись, выбери эмоцию и нажми «Сохранить запись»"
+                  : "Посмотри запись, выбери эмоцию и нажми «Сохранить запись»"
                 : "";
 
   return (
@@ -539,6 +620,12 @@ export function VideoRecorder({
             </Button>
           ) : null}
         </div>
+
+        {state === "stopped" && notice ? (
+          <p role="status" className="mt-3 rounded-2xl bg-accent/15 p-3 text-center text-sm">
+            {notice}
+          </p>
+        ) : null}
 
         {hint ? (
           <p className="mt-3 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">

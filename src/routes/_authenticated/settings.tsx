@@ -443,24 +443,27 @@ function ReminderCard() {
         Раз в день в удобное время придёт письмо: «Как прошёл день? Запиши видео». Если запись за
         сегодня уже есть, мы не потревожим.
       </p>
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-secondary/70 p-4">
-        <div>
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl bg-secondary/70 p-4">
+        <div className="min-w-0">
           <Label htmlFor="reminder-enabled">Присылать напоминание</Label>
-          <p className="mt-1 text-sm text-muted-foreground">На email {user?.email ?? "аккаунта"}</p>
+          <p className="mt-1 break-words text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            На email {user?.email ?? "аккаунта"}
+          </p>
         </div>
-        <Switch id="reminder-enabled" checked={enabled} onCheckedChange={setEnabled} />
+        <Switch id="reminder-enabled" className="shrink-0" checked={enabled} onCheckedChange={setEnabled} />
       </div>
-      <div className="mt-4 space-y-2">
+      <div className="mt-4 min-w-0 space-y-2">
         <Label htmlFor="reminder-time">Удобное время</Label>
         <Input
           id="reminder-time"
           type="time"
+          className="min-w-0 max-w-full"
           value={time}
           onChange={(e) => setTime(normalizeReminderTime(e.target.value))}
           disabled={!enabled}
         />
       </div>
-      <Button className="mt-4" onClick={() => void save()} disabled={saving}>
+      <Button className="mt-4 w-full sm:w-auto" onClick={() => void save()} disabled={saving}>
         {saving ? "Сохранение…" : "Сохранить напоминание"}
       </Button>
     </div>

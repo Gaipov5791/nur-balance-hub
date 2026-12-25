@@ -57,6 +57,13 @@
       "when": 1793375998990,
       "tag": "0007_payment_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798207391660,
+      "tag": "0008_journal_owner_only",
+      "breakpoints": true
     }
   ]
 }
